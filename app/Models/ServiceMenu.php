@@ -14,6 +14,7 @@ class ServiceMenu extends Model
 
     protected $fillable = [
         'order_service_id',
+        'master_menu_dish_id',
         'title',
         'description',
         'menu_month',
@@ -36,6 +37,11 @@ class ServiceMenu extends Model
         return $this->belongsTo(OrderService::class, 'order_service_id');
     }
 
+    public function dish(): BelongsTo
+    {
+        return $this->belongsTo(MasterMenuDish::class, 'master_menu_dish_id');
+    }
+
     public function options(): HasMany
     {
         return $this->hasMany(ServiceMenuOption::class);
@@ -46,4 +52,5 @@ class ServiceMenu extends Model
         return $this->hasOne(ServiceMenuSelection::class);
     }
 }
+
 

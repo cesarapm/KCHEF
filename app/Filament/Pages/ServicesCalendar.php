@@ -6,6 +6,7 @@ use App\Filament\Resources\OrderServiceResource;
 use App\Models\OrderService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Pages\Page;
 
 class ServicesCalendar extends Page
@@ -23,6 +24,10 @@ class ServicesCalendar extends Page
     protected static string $view = 'filament.pages.services-calendar';
 
     public string $month = '';
+
+    public ?int $chefFilter = null;
+
+    public ?string $statusFilter = null;
 
     public function mount(): void
     {
@@ -67,11 +72,28 @@ class ServicesCalendar extends Page
         $gridStart = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
         $gridEnd = $monthEnd->copy()->endOfWeek(Carbon::SUNDAY);
 
-        $services = OrderService::query()
+        $query = OrderService::query()
             ->whereNotNull('scheduled_at')
             ->whereBetween('scheduled_at', [$gridStart->copy()->startOfDay(), $gridEnd->copy()->endOfDay()])
-            ->with('order')
-            ->orderBy('scheduled_at')
+            ->with('order');
+
+        // Chef solo ve servicios asignados a él
+        $user = auth()->user();
+        if ($user?->role === 'chef') {
+            $query->where('assigned_chef_id', $user->id);
+        }
+
+        // Admin puede filtrar por chef y status
+        if ($user?->role === 'admin') {
+            if ($this->chefFilter) {
+                $query->where('assigned_chef_id', $this->chefFilter);
+            }
+            if ($this->statusFilter) {
+                $query->where('status', $this->statusFilter);
+            }
+        }
+
+        $services = $query->orderBy('scheduled_at')
             ->get()
             ->groupBy(fn (OrderService $service): string => $service->scheduled_at?->toDateString() ?? '');
 
@@ -142,16 +164,44 @@ class ServicesCalendar extends Page
 
     protected function getHeaderActions(): array
     {
-        return [
-            Action::make('table')
-                ->label('Table view')
-                ->icon('heroicon-o-bars-3')
-                ->url(OrderServiceResource::getUrl('index')),
-            Action::make('create')
-                ->label('Create service')
-                ->icon('heroicon-o-plus')
-                ->url(OrderServiceResource::getUrl('create')),
+        $actions = [
+            // Action::make('table')
+            //     ->label('Table view')
+            //     ->icon('heroicon-o-bars-3')
+            //     ->url(OrderServiceResource::getUrl('index')),
         ];
+
+        // Admin puede filtrar por chef y status
+        if (auth()->user()?->role === 'admin') {
+            $actions[] = Action::make('filter')
+                ->label('Filter')
+                ->icon('heroicon-o-funnel')
+                ->form([
+                    Select::make('chefFilter')
+                        ->label('Chef')
+                        ->options(
+                            \App\Models\User::where('role', 'chef')
+                                ->where('activo', true)
+                                ->pluck('name', 'id')
+                        )
+                        ->placeholder('All chefs')
+                        ->allowHtml()
+                        ->live(),
+                    Select::make('statusFilter')
+                        ->label('Status')
+                        ->options(OrderService::statusOptions())
+                        ->placeholder('All statuses')
+                        ->allowHtml()
+                        ->live(),
+                ])
+                ->action(function (array $data) {
+                    $this->chefFilter = $data['chefFilter'] ?? null;
+                    $this->statusFilter = $data['statusFilter'] ?? null;
+                })
+                ->modalWidth('sm');
+        }
+
+        return $actions;
     }
 }
 

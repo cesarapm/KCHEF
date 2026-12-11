@@ -113,10 +113,6 @@ class ServiceCalendar extends Page
                 ->label('Table View')
                 ->icon('heroicon-o-bars-3')
                 ->url(OrderServiceResource::getUrl('index')),
-            Actions\Action::make('create')
-                ->label('Create Service')
-                ->icon('heroicon-o-plus')
-                ->url(OrderServiceResource::getUrl('create')),
         ];
     }
 }

@@ -39,19 +39,66 @@ class OrderResource extends Resource
                 ->relationship('user', 'name')
                 ->searchable()
                 ->preload()
-                ->required(),
+                ->required()
+                ->disabledOn('edit')
+                ->dehydrated(false)
+                ->visible(fn () => auth()->user()?->role === 'admin'),
+
+            Forms\Components\Select::make('assigned_chef_id')
+                ->label('🧑‍🍳 Assign Chef')
+                ->relationship('assignedChef', 'name', fn ($query) => $query->where('role', 'chef')->where('activo', true))
+                ->searchable()
+                ->preload()
+                ->placeholder('Select a chef')
+                ->visible(fn () => auth()->user()?->role === 'admin'),
 
             Forms\Components\Select::make('plan_id')
                 ->label('Plan')
                 ->relationship('plan', 'title')
                 ->searchable()
-                ->preload(),
+                ->preload()
+                ->visible(fn () => auth()->user()?->role === 'admin'),
 
             Forms\Components\Select::make('onboarding_id')
                 ->label('Onboarding')
                 ->relationship('onboarding', 'id')
                 ->searchable()
-                ->preload(),
+                ->preload()
+                ->disabledOn('edit')
+                ->dehydrated(false)
+                ->visible(fn () => auth()->user()?->role === 'admin'),
+
+            Forms\Components\Actions::make([
+                Forms\Components\Actions\Action::make('viewOnboardingForm')
+                    ->label('👁️ View Onboarding Form')
+                    ->icon('heroicon-m-eye')
+                    ->color('info')
+                    ->visible(fn (Forms\Get $get) => (bool) $get('onboarding_id'))
+                    ->modalWidth('4xl')
+                    ->modalContent(function (Forms\Get $get) {
+                        $onboardingId = $get('onboarding_id');
+                        if (!$onboardingId) {
+                            return null;
+                        }
+
+                        $onboarding = \App\Models\Onboarding::find($onboardingId);
+                        if (!$onboarding) {
+                            return null;
+                        }
+
+                        $form = $onboarding->forms()->first();
+                        if (!$form) {
+                            return view('components.empty-state', [
+                                'title' => 'No Onboarding Form',
+                                'message' => 'This onboarding has no form data yet.',
+                            ]);
+                        }
+
+                        return view('filament.onboarding-form-view', ['form' => $form]);
+                    }),
+            ])
+                ->columnSpanFull()
+                ->visible(fn (Forms\Get $get) => (bool) $get('onboarding_id')),
 
             Forms\Components\Select::make('payment_status')
                 ->label('Payment Status')
@@ -77,6 +124,15 @@ class OrderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function ($query) {
+                $user = auth()->user();
+                if ($user?->role === 'chef') {
+                    // Chef solo ve órdenes asignadas a él
+                    return $query->where('assigned_chef_id', $user->id);
+                }
+                // Admin ve todas
+                return $query;
+            })
             ->columns([
                 Tables\Columns\TextColumn::make('order_number')
                     ->label('Order')
@@ -122,7 +178,8 @@ class OrderResource extends Resource
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn (Order $record) => auth()->user()?->role === 'admin' || auth()->user()?->id === $record->assigned_chef_id),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -134,9 +191,14 @@ class OrderResource extends Resource
     public static function getRelations(): array
     {
         return [
-            OrderDishesRelationManager::class,
             ServicesRelationManager::class,
+            OrderDishesRelationManager::class,
         ];
+    }
+
+    public static function canAccess(): bool
+    {
+        return in_array(auth()->user()?->role, ['admin', 'chef']);
     }
 
     public static function getPages(): array
@@ -144,8 +206,8 @@ class OrderResource extends Resource
         return [
             'index' => Pages\ListOrders::route('/'),
             'create' => Pages\CreateOrder::route('/create'),
+            'view' => Pages\ViewOrder::route('/{record}'),
             'edit' => Pages\EditOrder::route('/{record}/edit'),
         ];
     }
 }
-

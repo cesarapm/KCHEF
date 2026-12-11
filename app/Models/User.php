@@ -43,9 +43,18 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
     ];
+
+    /**
+     * Scope para obtener solo usuarios con roles admin y chef
+     */
+    public function scopeAdminAndChef($query)
+    {
+        return $query->whereIn('role', ['admin', 'chef']);
+    }
+
     public function canAccessPanel(): bool
     {
-        return $this->role === 'admin';
+        return in_array($this->role, ['admin', 'chef']) && $this->activo;
     }
 
     public function profile()

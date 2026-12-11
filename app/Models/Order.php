@@ -27,6 +27,7 @@ class Order extends Model
         'paid_at',
         'service_count',
         'metadata',
+        'assigned_chef_id',
     ];
 
     protected $casts = [
@@ -85,6 +86,11 @@ class Order extends Model
     public function orderDishes(): HasMany
     {
         return $this->hasMany(OrderDish::class);
+    }
+
+    public function assignedChef(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_chef_id');
     }
 
     protected static function generateOrderNumber(): string

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 // Estado compartido de autenticación
 const isAuthenticated = ref(false)
 const currentUser = ref(null)
-const authToken = ref(localStorage.getItem('authToken') || null)
+const authToken = ref(localStorage.getItem('auth_token') || null)
 const csrfToken = ref(document.querySelector('meta[name="csrf-token"]')?.content || null)
 
 // Cache para evitar llamadas repetidas
@@ -119,7 +119,7 @@ async function performAuthCheck(now) {
         isAuthenticated.value = false
         currentUser.value = null
         authToken.value = null
-        localStorage.removeItem('authToken')
+        localStorage.removeItem('auth_token')
         lastCheckTime = Date.now()
         hasCheckedOnce = true
         return false
@@ -129,7 +129,7 @@ async function performAuthCheck(now) {
       isAuthenticated.value = false
       currentUser.value = null
       authToken.value = null
-      localStorage.removeItem('authToken')
+      localStorage.removeItem('auth_token')
       lastCheckTime = Date.now()
       hasCheckedOnce = true
       return false
@@ -165,7 +165,7 @@ export const logoutUser = async () => {
     authToken.value = null
     lastCheckTime = 0 // Invalida cache
     hasCheckedOnce = false
-    localStorage.removeItem('authToken')
+    localStorage.removeItem('auth_token')
     return true
   } catch (err) {
     console.error('Logout error:', err)
@@ -173,7 +173,7 @@ export const logoutUser = async () => {
     isAuthenticated.value = false
     currentUser.value = null
     authToken.value = null
-    localStorage.removeItem('authToken')
+    localStorage.removeItem('auth_token')
     return false
   }
 }
@@ -210,7 +210,7 @@ export const loginUser = async (email, password) => {
         // Guardar token en localStorage si viene en la respuesta
         if (data.token) {
           authToken.value = data.token
-          localStorage.setItem('authToken', data.token)
+          localStorage.setItem('auth_token', data.token)
         }
 
         lastCheckTime = Date.now() // Cachear el resultado del login
@@ -223,14 +223,14 @@ export const loginUser = async (email, password) => {
     isAuthenticated.value = false
     currentUser.value = null
     authToken.value = null
-    localStorage.removeItem('authToken')
+    localStorage.removeItem('auth_token')
     return false
   } catch (error) {
     console.error('Login error:', error)
     isAuthenticated.value = false
     currentUser.value = null
     authToken.value = null
-    localStorage.removeItem('authToken')
+    localStorage.removeItem('auth_token')
     return false
   }
 }

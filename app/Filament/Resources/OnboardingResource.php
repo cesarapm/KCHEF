@@ -52,12 +52,12 @@ class OnboardingResource extends Resource
                             ->preload()
                             ->unique('onboardings', 'prospect_id', ignoreRecord: true),
 
-                        Select::make('user_id')
-                            ->label('Assigned Supervisor')
-                            ->relationship('user', 'name', fn (\Illuminate\Database\Eloquent\Builder $query) => $query->whereIn('role', ['admin', 'chef']))
-                            ->searchable()
-                            ->preload()
-                            ->placeholder('Select user'),
+                        // Select::make('user_id')
+                        //     ->label('Assigned Supervisor')
+                        //     ->relationship('user', 'name', fn (\Illuminate\Database\Eloquent\Builder $query) => $query->whereIn('role', ['admin', 'chef']))
+                        //     ->searchable()
+                        //     ->preload()
+                        //     ->placeholder('Select user'),
 
                         Select::make('status')
                             ->label('Status')
@@ -184,11 +184,13 @@ class OnboardingResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->whereHas('prospect', fn (Builder $q) => $q->whereIn('status', ['aprobado', 'enlace_enviado', 'cliente_registrado', 'en_onboarding', 'completado'])))
             ->actions([
                 Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn (Onboarding $record) => auth()->user()?->role === 'admin'),
                 Tables\Actions\Action::make('create_order')
                     ->label('Create Order')
                     ->icon('heroicon-o-shopping-bag')
                     ->color('success')
+                    ->visible(fn (Onboarding $record) => auth()->user()?->role === 'admin')
                     ->action(function (Onboarding $record) {
                         $prospect = $record->prospect;
                         $userId = $prospect?->user_id;

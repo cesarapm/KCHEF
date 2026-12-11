@@ -15,10 +15,10 @@ class AdminOnly
      */
     public function handle(Request $request, Closure $next)
     {
-        if (!Auth::check() || Auth::user()->role !== 'admin') {
+        if (!Auth::check() || !in_array(Auth::user()->role, ['admin', 'chef'])) {
             Auth::logout();
             return redirect(Filament::getLoginUrl()) // Redirigir al login correcto
-                ->with('error', 'Acceso denegado. Solo administradores.');
+                ->with('error', 'Acceso denegado. Solo administradores y chefs pueden acceder.');
         }
 
         return $next($request);

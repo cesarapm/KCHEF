@@ -3,18 +3,14 @@
     <div class="max-w-md w-full mx-auto">
       <!-- Premium logo/header -->
       <div class="text-center mb-8 sm:mb-10">
-        <!-- <div class="inline-flex items-center justify-center w-20 h-20 text-white rounded-full mb-6 shadow-lg hover:shadow-xl transition-shadow duration-300" style="background: linear-gradient(135deg, #4a6741 0%, #3a5530 100%);">
-          <span class="text-5xl">👨‍🍳</span>
-        </div> -->
         <h1 class="text-4xl sm:text-5xl font-black text-gray-900 mb-2 tracking-tight">CHEF</h1>
         <p class="text-base sm:text-lg text-gray-600 font-medium">Complete your platform access</p>
       </div>
 
       <!-- Main card -->
       <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
-        <!-- Red gradient header -->
+        <!-- Green gradient header -->
         <div class="relative overflow-hidden px-6 py-8 sm:px-8 sm:py-10" style="background: linear-gradient(90deg, #4a6741 0%, #5b7b52 50%, #4a6741 100%);">
-          <!-- Background decoration -->
           <div class="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -mr-20 -mt-20"></div>
           <div class="absolute bottom-0 left-0 w-32 h-32 bg-white/5 rounded-full -ml-16 -mb-16"></div>
 
@@ -60,18 +56,19 @@
 
           <!-- Password -->
           <div style="margin-bottom: 48px;">
-            <label style="display: block; font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 16px; margin: 0 0 16px 0;">
+            <label style="display: block; font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 16px;">
               Password <span style="color: #dc2626;">*</span>
             </label>
             <div style="position: relative;">
               <input
+                ref="passwordInput"
                 v-model="form.password"
                 type="password"
                 placeholder="Minimum 8 characters"
                 style="width: 100%; padding: 16px 20px 16px 20px; font-size: 16px; border: 2px solid #e5e7eb; border-radius: 12px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.05); box-sizing: border-box;"
+                @keydown.enter="isFormComplete && submitForm()"
                 @focus="$event.target.style.borderColor = '#4a6741'; $event.target.style.boxShadow = '0 0 12px rgba(74,103,65,0.2)'"
                 @blur="$event.target.style.borderColor = '#e5e7eb'; $event.target.style.boxShadow = '0 2px 8px rgba(0,0,0,0.05)'"
-                @mouseover="$event.target.style.borderColor = '#d1d5db'"
               />
               <span style="position: absolute; right: 16px; top: 16px; font-size: 20px;">🔐</span>
             </div>
@@ -107,18 +104,19 @@
 
           <!-- Confirm Password -->
           <div style="margin-bottom: 48px;">
-            <label style="display: block; font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 16px; margin: 0 0 16px 0;">
+            <label style="display: block; font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 16px;">
               Confirm Password <span style="color: #dc2626;">*</span>
             </label>
             <div style="position: relative;">
               <input
+                ref="confirmInput"
                 v-model="form.password_confirmation"
                 type="password"
                 placeholder="Repeat your password"
                 style="width: 100%; padding: 16px 20px 16px 20px; font-size: 16px; border: 2px solid #e5e7eb; border-radius: 12px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.05); box-sizing: border-box;"
+                @keydown.enter="isFormComplete && submitForm()"
                 @focus="$event.target.style.borderColor = '#4a6741'; $event.target.style.boxShadow = '0 0 12px rgba(74,103,65,0.2)'"
                 @blur="$event.target.style.borderColor = '#e5e7eb'; $event.target.style.boxShadow = '0 2px 8px rgba(0,0,0,0.05)'"
-                @mouseover="$event.target.style.borderColor = '#d1d5db'"
               />
               <span style="position: absolute; right: 16px; top: 16px; font-size: 20px;">
                 {{ passwordMatch && form.password_confirmation ? '✅' : '🔐' }}
@@ -167,17 +165,45 @@
             </div>
           </div>
 
-          <!-- Submit button -->
+          <!-- Submit Button - Now with auto-activation -->
+          <transition name="slideIn">
+            <div v-if="isFormComplete" style="margin-bottom: 32px; padding: 16px; background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); border-radius: 12px; text-align: center;">
+              <p style="font-size: 13px; color: #15803d; font-weight: bold; margin: 0;">
+                ✨ Ready to complete your registration! Press Enter or click the button below
+              </p>
+            </div>
+          </transition>
+
+          <!-- Botón Enviar -->
           <button
             @click="submitForm"
             :disabled="loading || !isFormComplete"
-            style="width: 100%; padding: 16px 24px; background: linear-gradient(90deg, #4a6741 0%, #3a5530 100%); color: white; font-weight: bold; font-size: 16px; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; box-shadow: 0 8px 24px rgba(74,103,65,0.3); margin-bottom: 32px; display: flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box;"
             :style="{
-              opacity: loading || !isFormComplete ? 0.5 : 1,
-              cursor: loading || !isFormComplete ? 'not-allowed' : 'pointer'
+              width: '100%',
+              padding: '16px 24px',
+              background: isFormComplete
+                ? 'linear-gradient(90deg, #4a6741 0%, #5b7b52 100%)'
+                : '#d1d5db',
+              color: 'white',
+              fontWeight: 'bold',
+              fontSize: '16px',
+              border: 'none',
+              borderRadius: '12px',
+              cursor: isFormComplete && !loading ? 'pointer' : 'not-allowed',
+              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+              boxShadow: isFormComplete && !loading
+                ? '0 12px 24px rgba(74, 103, 65, 0.3)'
+                : '0 2px 8px rgba(0, 0, 0, 0.1)',
+              marginBottom: '32px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '12px',
+              opacity: loading || !isFormComplete ? 0.6 : 1,
+              transform: isFormComplete && !loading ? 'translateY(0)' : 'translateY(2px)',
             }"
-            @mouseover="!loading && !isFormComplete ? null : $event.target.style.boxShadow = '0 12px 32px rgba(74,103,65,0.4)'"
-            @mouseleave="$event.target.style.boxShadow = '0 8px 24px rgba(74,103,65,0.3)'"
+            @mouseover="isFormComplete && !loading ? $event.target.style.boxShadow = '0 16px 32px rgba(74, 103, 65, 0.4)' : null"
+            @mouseleave="isFormComplete && !loading ? $event.target.style.boxShadow = '0 12px 24px rgba(74, 103, 65, 0.3)' : null"
           >
             <span v-if="loading" style="display: inline-flex; align-items: center;">
               <svg style="width: 20px; height: 20px; margin-right: 8px; animation: spin 1s linear infinite;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -191,20 +217,20 @@
             </span>
           </button>
 
-          <!-- Terms and conditions -->
+          <!-- Términos y condiciones -->
           <p style="text-align: center; font-size: 12px; color: #6b7280; line-height: 1.6; margin: 0 0 16px 0;">
             By registering you accept our
             <a href="#" style="color: #4a6741; text-decoration: none; font-weight: bold;">terms and conditions</a>
           </p>
 
-          <!-- Security -->
+          <!-- Seguridad -->
           <p style="text-align: center; font-size: 12px; color: #111827; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0;">
             🔒 100% secure connection | Your data is protected
           </p>
         </div>
       </div>
 
-      <!-- Support and badges -->
+      <!-- Soporte y badges -->
       <div style="margin-top: 48px; text-align: center;">
         <p style="font-size: 14px; color: #374151; margin: 0;">
           Need help?
@@ -219,7 +245,7 @@
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <span>✓</span>
-          <span>Verified</span>
+          <span>Certified</span>
         </div>
       </div>
     </div>
@@ -233,6 +259,8 @@ import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
+const passwordInput = ref(null)
+const confirmInput = ref(null)
 
 const token = route.params.token
 
@@ -254,7 +282,9 @@ const passwordMatch = computed(() => {
 const isFormComplete = computed(() => {
   return form.value.password &&
          form.value.password.length >= 8 &&
-         form.value.password === form.value.password_confirmation
+         form.value.password === form.value.password_confirmation &&
+         form.value.password.match(/[0-9]/) &&
+         form.value.password.match(/[!@#$%^&*]/)
 })
 
 const passwordStrength = computed(() => {
@@ -279,7 +309,7 @@ const passwordStrength = computed(() => {
     label = 'Good'
     color = '#3b82f6'
   } else {
-    label = 'Very strong'
+    label = 'Very Strong'
     color = '#22c55e'
   }
 
@@ -291,7 +321,6 @@ const passwordStrength = computed(() => {
 })
 
 onMounted(async () => {
-  // Verify token and retrieve prospect info
   try {
     const response = await fetch(`/api/prospect-tokens/verify`, {
       method: 'POST',
@@ -316,7 +345,6 @@ const submitForm = async () => {
   errors.value = []
   loading.value = true
 
-  // Basic validations
   if (form.value.password.length < 8) {
     errors.value.push('Password must be at least 8 characters long')
     loading.value = false
@@ -341,10 +369,24 @@ const submitForm = async () => {
     })
 
     if (response.ok) {
-      successMessage.value = '✅ Registration completed successfully'
+      const data = await response.json()
+
+      // Guardar token de autenticación
+      if (data.auth_token) {
+        // Guardar en localStorage
+        localStorage.setItem('auth_token', data.auth_token)
+        localStorage.setItem('user_id', data.user_id)
+
+        // Establecer header Authorization para futuras requests
+        window.axios.defaults.headers.common['Authorization'] = `Bearer ${data.auth_token}`
+      }
+
+      successMessage.value = '✅ Registration completed successfully! Logging in...'
+
+      // Esperar un poco y redirigir a Dashboard
       setTimeout(() => {
-        router.push({ name: 'Home' })
-      }, 2000)
+        router.push({ name: 'Dashboard' })
+      }, 1500)
     } else {
       const data = await response.json()
       errors.value = [data.message || 'Error completing registration']
@@ -368,6 +410,20 @@ const submitForm = async () => {
 
 .fade-enter-to, .fade-leave-from {
   opacity: 1;
+}
+
+.slideIn-enter-active, .slideIn-leave-active {
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slideIn-enter-from {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.slideIn-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
 }
 
 @keyframes spin {

@@ -14,6 +14,10 @@ Route::middleware('web')->group(function () {
         Route::get('/api/user', [AuthController::class, 'user']);
         
         // Prospecto
+        // ⚠️ RUTAS ESPECÍFICAS PRIMERO (antes de {prospect})
+        Route::get('/api/prospects/registration-token/current', [\App\Http\Controllers\Api\ProspectController::class, 'getRegistrationToken']);
+        
+        // Ahora las rutas con parámetros
         Route::get('/api/prospects', [\App\Http\Controllers\Api\ProspectController::class, 'index']);
         Route::get('/api/prospects/{prospect}', [\App\Http\Controllers\Api\ProspectController::class, 'show']);
         Route::post('/api/prospects/{prospect}/generate-token', [\App\Http\Controllers\Api\ProspectController::class, 'generateToken']);
@@ -50,4 +54,4 @@ Route::get('/onboarding/{onboarding}', [OnboardingViewController::class, 'show']
 // Redirigir todas las rutas a la vista principal para que Vue Router las maneje
 Route::get('/{any}', function () {
     return view('welcome');
-})->where('any', '^(?!onboarding).*$');
+})->where('any', '.*');

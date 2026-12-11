@@ -29,10 +29,19 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => $validated['password'],
         ])) {
+            $user = Auth::user();
+
+            // Validar que la cuenta esté activa
+            if (!$user->activo) {
+                \Log::warning("❌ LOGIN BLOCKED - Account inactive: " . $user->email);
+                Auth::logout();
+                throw ValidationException::withMessages([
+                    'email' => 'Your account has been blocked. Please contact an administrator.',
+                ]);
+            }
+
             \Log::info("✅ LOGIN SUCCESS - Email: " . Auth::user()->email);
             $request->session()->regenerate();
-
-            $user = Auth::user();
 
             // Obtener el prospect relacionado
             $prospect = \App\Models\Prospect::where('user_id', $user->id)->first();

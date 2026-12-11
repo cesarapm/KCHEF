@@ -209,7 +209,7 @@ const submitForm = async () => {
               const onboardingRes = await fetch(`/api/prospects/${userData.prospect_id}/onboarding`)
               if (onboardingRes.ok) {
                 const onboardingData = await onboardingRes.json()
-                // If onboarding is not completed, go to form
+                // If onboarding is not completed, redirect to onboarding
                 if (onboardingData.onboarding && onboardingData.onboarding.status !== 'completed') {
                   router.push('/onboarding')
                   return

@@ -1160,6 +1160,14 @@ const loadForm = async () => {
     loading.value = true
     error.value = null
 
+    // Ensure CSRF token is initialized before making requests
+    if (window.csrfInitialized) {
+      await window.csrfInitialized.catch(() => {
+        // CSRF init failed but continue anyway - csrfFetch has retry logic
+        console.warn('CSRF initialization in loadForm had issues, proceeding with retry logic')
+      })
+    }
+
     // Get onboarding_id from the authenticated user
     const userResponse = await fetch('/api/user', {
       credentials: 'include',
@@ -1276,6 +1284,14 @@ const submitForm = async (complete = true) => {
       saving.value = false
     //   console.log('Error modal shown:', validationErrors.value)
       return
+    }
+
+    // Ensure CSRF token is initialized before making requests
+    if (window.csrfInitialized) {
+      await window.csrfInitialized.catch(() => {
+        // CSRF init failed but continue anyway - csrfFetch has retry logic
+        console.warn('CSRF initialization in submitForm had issues, proceeding with retry logic')
+      })
     }
 
     // Get onboarding_id

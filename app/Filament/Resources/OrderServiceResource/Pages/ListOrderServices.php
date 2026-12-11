@@ -18,7 +18,6 @@ class ListOrderServices extends ListRecords
                 ->label('Monthly Calendar')
                 ->icon('heroicon-o-calendar')
                 ->url(ServicesCalendar::getUrl()),
-            Actions\CreateAction::make(),
         ];
     }
 }

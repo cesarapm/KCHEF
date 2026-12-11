@@ -88,7 +88,7 @@ class UserResource extends Resource
                     ->label('Role')
                     ->options([
                         'admin' => 'Administrador',
-                        'cliente' => 'Client',
+                        // 'cliente' => 'Client',
                         'chef' => 'Chef',
                     ])
                     ->required(),
@@ -131,10 +131,16 @@ class UserResource extends Resource
                     ->colors([
                         'admin' => 'danger',
                         'cliente' => 'success',
+                        'chef' => 'info',
                     ]),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('role')
+                    ->label('Role')
+                    ->options([
+                        'admin' => 'Administrador',
+                        'chef' => 'Chef',
+                    ]),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make('verPerfil')
@@ -149,6 +155,29 @@ class UserResource extends Resource
                             'profile' => $profile,
                         ]);
                     }),
+                
+                Tables\Actions\Action::make('toggleActive')
+                    ->label(fn ($record) => $record->activo ? '🔒 Block Account' : '🔓 Unblock Account')
+                    ->icon(fn ($record) => $record->activo ? 'heroicon-m-lock-closed' : 'heroicon-m-lock-open')
+                    ->color(fn ($record) => $record->activo ? 'danger' : 'success')
+                    ->visible(fn ($record) => $record->role === 'chef' && auth()->user()?->role === 'admin')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn ($record) => $record->activo ? '🔒 Block Chef Account' : '🔓 Unblock Chef Account')
+                    ->modalDescription(fn ($record) => $record->activo 
+                        ? "Are you sure you want to block {$record->name}'s account? They won't be able to access the system."
+                        : "Are you sure you want to unblock {$record->name}'s account? They will be able to access the system again."
+                    )
+                    ->action(function ($record) {
+                        $record->update(['activo' => !$record->activo]);
+                        
+                        $status = $record->activo ? '🔓 unblocked' : '🔒 blocked';
+                        \Filament\Notifications\Notification::make()
+                            ->title("✅ Chef Account {$status}")
+                            ->body("{$record->name}'s account has been {$status}.")
+                            ->success()
+                            ->send();
+                    }),
+                
                 Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([
@@ -182,6 +211,16 @@ class UserResource extends Resource
         return [
             //
         ];
+    }
+
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->role === 'admin';
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->adminAndChef();
     }
 
     public static function getPages(): array

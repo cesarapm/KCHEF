@@ -76,10 +76,11 @@ class ServicesRelationManager extends RelationManager
                         ]),
 
                     Tabs\Tab::make('Menus')
-                        ->columns(2)
+                        ->columnSpanFull()
                         ->schema([
-                            Section::make('Chef Free Menu')
-                                ->description('Chef can write a free menu proposal for this service.')
+                            Section::make('Chef Free Menu - Custom')
+                                ->description('Write a free menu proposal for this service.')
+                                ->collapsible()
                                 ->schema([
                                     Forms\Components\TextInput::make('configuration.free_menu_title')
                                         ->label('Menu title')
@@ -88,8 +89,47 @@ class ServicesRelationManager extends RelationManager
 
                                     Forms\Components\MarkdownEditor::make('configuration.free_menu_markdown')
                                         ->label('Chef menu (Markdown)')
-                                        ->helperText('Write the menu freely for this service. The chef can adapt it based on selected dishes.')
+                                        ->helperText('Write the menu freely for this service.')
                                         ->columnSpanFull(),
+
+                                    Forms\Components\Actions::make([
+                                        Forms\Components\Actions\Action::make('selectFromLibrary')
+                                            ->label('📚 Fill from Master Menu')
+                                            ->icon('heroicon-m-sparkles')
+                                            ->color('info')
+                                            ->size('lg')
+                                            ->modalWidth('3xl')
+                                            ->form([
+                                                Forms\Components\Select::make('dishId')
+                                                    ->label('Select Dish from Library')
+                                                    ->options(function () {
+                                                        return \App\Models\MasterMenuDish::where('is_active', true)
+                                                            ->get()
+                                                            ->mapWithKeys(fn ($dish) => [
+                                                                $dish->id => $dish->title . ' - ' . \Illuminate\Support\Str::limit($dish->description_markdown ?? '', 50),
+                                                            ])
+                                                            ->toArray();
+                                                    })
+                                                    ->searchable()
+                                                    ->preload()
+                                                    ->required(),
+                                            ])
+                                            ->action(function (array $data, Forms\Set $set) {
+                                                if (!isset($data['dishId'])) return;
+
+                                                $dish = \App\Models\MasterMenuDish::find($data['dishId']);
+                                                if (!$dish) return;
+
+                                                $set('configuration.free_menu_title', $dish->title);
+                                                $set('configuration.free_menu_markdown', $dish->description_markdown);
+
+                                                \Filament\Notifications\Notification::make()
+                                                    ->title('✅ Menu filled from library!')
+                                                    ->body('You can edit the values if needed.')
+                                                    ->success()
+                                                    ->send();
+                                            }),
+                                    ]),
                                 ]),
                         ]),
 
@@ -206,13 +246,45 @@ class ServicesRelationManager extends RelationManager
             ->headerActions([
                 Tables\Actions\CreateAction::make()
                     ->modalWidth('screen')
-                    ->visible(fn (): bool => $this->getOwnerRecord()->services()->count() < max(1, (int) $this->getOwnerRecord()->service_count)),
+                    ->visible(function (): bool {
+                        $ownerRecord = $this->getOwnerRecord();
+                        $user = auth()->user();
+
+                        // Admin siempre puede crear
+                        if ($user?->role === 'admin') {
+                            return $ownerRecord->services()->count() < max(1, (int) $ownerRecord->service_count);
+                        }
+
+                        // Chef solo si está asignado a la orden
+                        if ($user?->role === 'chef' && $user->id === $ownerRecord->assigned_chef_id) {
+                            return $ownerRecord->services()->count() < max(1, (int) $ownerRecord->service_count);
+                        }
+
+                        return false;
+                    }),
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
                     ->modalHeading('Edit Service')
-                    ->modalWidth('screen'),
-                Tables\Actions\DeleteAction::make(),
+                    ->modalWidth('screen')
+                    ->visible(function (): bool {
+                        $ownerRecord = $this->getOwnerRecord();
+                        $user = auth()->user();
+
+                        // Admin siempre puede editar
+                        if ($user?->role === 'admin') {
+                            return true;
+                        }
+
+                        // Chef solo si está asignado a la orden
+                        if ($user?->role === 'chef' && $user->id === $ownerRecord->assigned_chef_id) {
+                            return true;
+                        }
+
+                        return false;
+                    }),
+                Tables\Actions\DeleteAction::make()
+                    ->visible(fn (): bool => auth()->user()?->role === 'admin'),
             ]);
     }
 }

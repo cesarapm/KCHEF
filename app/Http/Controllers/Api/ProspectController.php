@@ -178,6 +178,50 @@ class ProspectController
     }
 
     /**
+     * Obtener el token de registro válido del usuario actual
+     * Usado para redirigir a /completar-registro/:token cuando onboarding está incompleto
+     */
+    public function getRegistrationToken(Request $request)
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return response()->json([
+                'message' => 'No autorizado',
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+
+        // Obtener el prospect del usuario
+        $prospect = Prospect::where('user_id', $user->id)->first();
+
+        if (!$prospect) {
+            return response()->json([
+                'message' => 'Prospect no encontrado',
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        // Buscar un token válido y no usado
+        $token = $prospect->registrationTokens()
+            ->whereNull('used_at')
+            ->where(function ($query) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', Carbon::now());
+            })
+            ->first();
+
+        if (!$token) {
+            return response()->json([
+                'message' => 'No hay token de registro válido',
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        return response()->json([
+            'success' => true,
+            'token' => $token->token,
+        ]);
+    }
+
+    /**
      * Cambiar estado de prospecto (solo admin)
      */
     public function updateStatus(Request $request, Prospect $prospect)

@@ -20,6 +20,7 @@ class ViewOnboarding extends ViewRecord
                 ->label('Create Order')
                 ->icon('heroicon-o-shopping-bag')
                 ->color('success')
+                ->visible(fn () => auth()->user()?->role === 'admin')
                 ->action(function () {
                     $prospect = $this->record->prospect;
                     $userId = $prospect?->user_id;
@@ -62,8 +63,10 @@ class ViewOnboarding extends ViewRecord
 
                     $this->redirect(OrderResource::getUrl('edit', ['record' => $order]));
                 }),
-            \Filament\Actions\EditAction::make(),
-            \Filament\Actions\DeleteAction::make(),
+            \Filament\Actions\EditAction::make()
+                ->visible(fn () => auth()->user()?->role === 'admin'),
+            \Filament\Actions\DeleteAction::make()
+                ->visible(fn () => auth()->user()?->role === 'admin'),
         ];
     }
 }
